@@ -1200,25 +1200,12 @@
         await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
       } catch (e) { authStatus.textContent = "تعذر إنشاء الحساب (كلمة السر 6 أحرف على الأقل)."; }
     };
-    document.getElementById("googleBtn").onclick = async () => {
+  document.getElementById("googleBtn").onclick = async () => {
   authStatus.textContent = "";
   const provider = new GoogleAuthProvider();
   try {
-    if (isMobileAuth) {
-      await signInWithRedirect(auth, provider);
-    } else {
-      await signInWithPopup(auth, provider);
-    }
+    await signInWithPopup(auth, provider);
   } catch (e) {
-    if (!isMobileAuth && (e.code === "auth/popup-blocked" || e.code === "auth/popup-closed-by-user")) {
-      try {
-        await signInWithRedirect(auth, provider);
-        return;
-      } catch (redirectErr) {
-        authStatus.textContent = `${redirectErr.code || "error"}: ${redirectErr.message || ""}`;
-        return;
-      }
-    }
     authStatus.textContent = `${e.code || "error"}: ${e.message || ""}`;
   }
 };
