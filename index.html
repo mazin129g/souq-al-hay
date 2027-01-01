@@ -944,7 +944,10 @@
     const db = getFirestore(app);
     const isMobileAuth = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia("(display-mode: standalone)").matches;
 
-    getRedirectResult(auth).catch(() => {});
+    getRedirectResult(auth).catch((e) => {
+  const el = document.getElementById("authStatus");
+  if (el) el.textContent = `redirect: ${e.code || "error"} - ${e.message || ""}`;
+});
 
     const escapeHtml = (s = "") => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
 
