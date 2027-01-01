@@ -1198,22 +1198,27 @@
       } catch (e) { authStatus.textContent = "تعذر إنشاء الحساب (كلمة السر 6 أحرف على الأقل)."; }
     };
     document.getElementById("googleBtn").onclick = async () => {
-      authStatus.textContent = "";
-      const provider = new GoogleAuthProvider();
+  authStatus.textContent = "";
+  const provider = new GoogleAuthProvider();
+  try {
+    if (isMobileAuth) {
+      await signInWithRedirect(auth, provider);
+    } else {
+      await signInWithPopup(auth, provider);
+    }
+  } catch (e) {
+    if (!isMobileAuth && (e.code === "auth/popup-blocked" || e.code === "auth/popup-closed-by-user")) {
       try {
-        if (isMobileAuth) {
-          await signInWithRedirect(auth, provider);
-        } else {
-          await signInWithPopup(auth, provider);
-        }
-      } catch (e) {
-        if (!isMobileAuth && (e.code === "auth/popup-blocked" || e.code === "auth/cancelled-popup-request")) {
-          await signInWithRedirect(auth, provider);
-          return;
-        }
-        authStatus.textContent = "تم إلغاء الدخول بـ Google.";
+        await signInWithRedirect(auth, provider);
+        return;
+      } catch (redirectErr) {
+        authStatus.textContent = `${redirectErr.code || "error"}: ${redirectErr.message || ""}`;
+        return;
       }
-    };
+    }
+    authStatus.textContent = `${e.code || "error"}: ${e.message || ""}`;
+  }
+};
     document.getElementById("guestBtn").onclick = async () => {
       authStatus.textContent = "";
       try { await signInAnonymously(auth); }
