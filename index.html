@@ -2221,7 +2221,7 @@
           directChats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
 
           snap.docChanges().forEach(ch => {
-            const c = ch.data();
+          const c = ch.doc.data() || {};
             const updatedSec = c.updatedAt?.seconds || 0;
             const prevSec = lastChatUpdate.get(ch.doc.id) || 0;
             const isChatTabOpen = document.getElementById("tab-chats")?.classList.contains("active");
