@@ -1,0 +1,2023 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+  <title>سوق الحي</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --accent: #38bdf8;
+      --bg-dark: #090d16;
+      --bg-card-dark: #131c2e;
+      --bg-light: #eef2f6;
+      --card-light: #ffffff;
+      --text-dark: #0f172a;
+      --text-muted: #64748b;
+      --border: #dce4ee;
+      --border-dark: #25344f;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #16a34a;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg-light); color: var(--text-dark); -webkit-tap-highlight-color: transparent; }
+
+    /* ================= شاشة البداية الداكنة ================= */
+    #splashAuth {
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #115e59 0%, var(--bg-dark) 55%);
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .auth-box {
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+    }
+    .auth-logo {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 16px;
+      background: linear-gradient(145deg, rgba(45, 212, 191, 0.22), rgba(56, 189, 248, 0.12));
+      border: 1px solid rgba(94, 234, 212, 0.55);
+      border-radius: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 18px 40px rgba(15, 118, 110, 0.3);
+    }
+    .auth-box h1 { margin: 0 0 6px; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; }
+    .auth-box .subtitle { margin: 0 0 26px; color: #94a3b8; font-size: 0.9rem; }
+    .dark-input {
+      width: 100%;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border-dark);
+      background: var(--bg-card-dark);
+      color: #f8fafc;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .dark-input:focus { border-color: #2dd4bf; }
+    .btn-emerald {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .auth-link {
+      display: inline-block;
+      margin: 12px 0;
+      color: #cbd5e1;
+      font-size: 0.88rem;
+      background: none;
+      border: none;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      color: #64748b;
+      font-size: 0.82rem;
+    }
+    .auth-divider::before, .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border-dark);
+    }
+    .btn-outline-dark {
+      width: 100%;
+      padding: 11px;
+      margin-bottom: 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-dark);
+      background: rgba(255,255,255,0.02);
+      color: #f8fafc;
+      font-size: 0.93rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-guest {
+      background: none;
+      border: none;
+      color: #5eead4;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    #authStatus { margin-top: 10px; font-size: 0.86rem; color: #fca5a5; min-height: 20px; }
+
+    /* ================= الواجهة الرئيسية ================= */
+    #appShell { display: none; padding-bottom: 84px; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, #0b1324 0%, #0f766e 100%);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+    }
+    .topbar-title { display: flex; flex-direction: column; }
+    .topbar-title strong { font-size: 1.15rem; }
+    .topbar-title small { font-size: 0.78rem; opacity: 0.9; }
+    .notif-banner {
+      display: none;
+      background: #090d16;
+      color: #f8fafc;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      text-align: center;
+      position: sticky;
+      top: 60px;
+      z-index: 19;
+      border-bottom: 1px solid rgba(94, 234, 212, 0.25);
+    }
+
+    .container { max-width: 700px; margin: 0 auto; padding: 12px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* شريط التصنيفات */
+    .cats {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 6px 2px 12px;
+      scrollbar-width: none;
+    }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-dark);
+      font-size: 0.84rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .cat-btn.active {
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+    }
+
+    /* البطاقات */
+    .card {
+      background: var(--card-light);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    }
+    .post-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .store-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .store-info { display: flex; align-items: center; gap: 12px; }
+    .icon-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #f0fdfa, #e0f2fe);
+      border: 1px solid #bae6fd;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .status-pill {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-open { background: #dcfce7; color: #166534; }
+    .status-closed { background: #fee2e2; color: #991b1b; }
+    .status-warn { background: #fef3c7; color: #92400e; }
+    .status-info { background: #e0f2fe; color: #075985; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .btn-primary {
+      flex: 1;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f766e, #0d9488);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; }
+    .btn-secondary {
+      padding: 10px 14px;
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      background: #f0fdfa;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-danger-outline {
+      padding: 8px 12px;
+      border: 1px solid #fecaca;
+      border-radius: 12px;
+      background: #fef2f2;
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    /* قسم المواصلات */
+    .ride-card {
+      background: linear-gradient(145deg, #0f172a, #13283c);
+      color: #f8fafc;
+      border: 1px solid #1e3a5f;
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    }
+    .ride-vehicles {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .vehicle-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(148,163,184,0.28);
+      color: #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .vehicle-btn.active {
+      background: rgba(45, 212, 191, 0.18);
+      border-color: #2dd4bf;
+      color: #5eead4;
+    }
+    .ride-input {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,0.28);
+      background: rgba(15, 23, 42, 0.72);
+      color: #f8fafc;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .ride-input:focus { border-color: #2dd4bf; }
+
+    /* حقول النماذج والصور */
+    .field { width: 100%; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: 12px; font-size: 0.92rem; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .media-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .media-preview {
+      width: 100%;
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      display: none;
+    }
+    .post-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin: 8px 0;
+      border: 1px solid var(--border);
+    }
+    .reactions-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 10px;
+    }
+    .react-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 7px 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      border-radius: 10px;
+      color: var(--text-dark);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .react-btn.active-heart { background: #ffe4e6; border-color: #fda4af; color: #be123c; }
+    .react-btn.active-like { background: #e0f2fe; border-color: #7dd3fc; color: #0369a1; }
+    .react-btn.active-support { background: #dcfce7; border-color: #86efac; color: #15803d; }
+    .react-btn.active-dislike { background: #fef3c7; border-color: #fcd34d; color: #b45309; }
+
+    /* التعليقات والردود */
+    .comments-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+    .comments-toggle {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 0 6px;
+    }
+    .comments-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .comment-item {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .comment-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .comment-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .mini-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+    .mini-link.danger { color: var(--danger); }
+    .comment-text {
+      font-size: 0.86rem;
+      color: var(--text-dark);
+      white-space: pre-wrap;
+    }
+    .comment-reactions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .comment-reactions .react-btn {
+      flex: 1 1 calc(50% - 6px);
+      padding: 5px 8px;
+      font-size: 0.74rem;
+      border-radius: 8px;
+    }
+    .replies-box {
+      margin-top: 8px;
+      padding-right: 10px;
+      border-right: 2px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .reply-item {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+    .reply-form {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .reply-form input {
+      flex: 1;
+      min-width: 140px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+    .reply-form button {
+      padding: 6px 11px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+    .anon-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .comment-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .comment-form input {
+      flex: 1;
+      min-width: 160px;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      font-size: 0.86rem;
+    }
+    .comment-form button {
+      flex-shrink: 0;
+      padding: 9px 14px;
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.84rem;
+      cursor: pointer;
+    }
+
+    /* المحادثات والطلبات */
+    .chat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: #fff;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .order-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .order-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #chatBox {
+      display: none;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #fff;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    #chatBox.open { display: block; }
+    .chat-header {
+      background: var(--bg-dark);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #messagesList {
+      height: 270px;
+      overflow-y: auto;
+      padding: 12px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg {
+      max-width: 82%;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: #e2e8f0;
+      align-self: flex-start;
+      font-size: 0.88rem;
+    }
+    .msg.mine { background: var(--primary); color: #fff; align-self: flex-end; }
+    .msg small { display: block; font-size: 0.72rem; opacity: 0.8; margin-bottom: 2px; }
+    .msg img {
+      display: block;
+      max-width: 100%;
+      max-height: 220px;
+      border-radius: 10px;
+      margin-top: 6px;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .chat-footer { padding: 10px; border-top: 1px solid var(--border); }
+    .chat-media-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* شريط التنقل السفلي */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 4px 10px;
+      z-index: 30;
+    }
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+    .nav-btn.active { color: var(--primary); }
+    .badge {
+      position: absolute;
+      top: -2px;
+      right: 22%;
+      background: var(--danger);
+      color: #fff;
+      font-size: 0.65rem;
+      padding: 1px 5px;
+      border-radius: 999px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= شاشة البداية الداكنة ================= -->
+  <section id="splashAuth">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <svg width="46" height="46" viewBox="0 0 48 48" fill="none">
+          <defs>
+            <linearGradient id="brandGrad" x1="6" y1="6" x2="42" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#5eead4"/>
+              <stop offset="100%" stop-color="#38bdf8"/>
+            </linearGradient>
+          </defs>
+          <rect x="8" y="16" width="32" height="24" rx="8" stroke="url(#brandGrad)" stroke-width="2.6"/>
+          <path d="M16 16v-3a8 8 0 0 1 16 0v3" stroke="url(#brandGrad)" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="24" cy="28" r="4" fill="#5eead4"/>
+        </svg>
+      </div>
+      <h1>سوق الحي</h1>
+      <p class="subtitle">مطاعم • كافي • مغالق • دكاكين • صيدليات • مواصلات</p>
+
+      <input id="emailInput" name="email" class="dark-input" type="email" placeholder="البريد الإلكتروني" />
+      <input id="passwordInput" name="password" class="dark-input" type="password" placeholder="كلمة السر" />
+
+      <button id="loginBtn" class="btn-emerald" type="button">تسجيل الدخول</button>
+      <button id="resetBtn" class="auth-link" type="button">هل نسيت كلمة السر؟</button>
+
+      <div class="auth-divider">أو</div>
+
+      <button id="googleBtn" class="btn-outline-dark" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-width="2.2"/>
+          <path d="M12 12h8.5" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        المتابعة بحساب Google
+      </button>
+      <button id="signupBtn" class="btn-outline-dark" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="10" cy="8" r="3.5" stroke="#5eead4" stroke-width="2"/>
+          <path d="M4 19.5a6 6 0 0 1 12 0" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+          <path d="M19 8v6M16 11h6" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        إنشاء حساب جديد
+      </button>
+      <button id="guestBtn" class="btn-guest" type="button">تصفح الحي كزائر</button>
+
+      <div id="authStatus"></div>
+    </div>
+  </section>
+
+  <!-- ================= التطبيق الداخلي ================= -->
+  <div id="appShell">
+    <header class="topbar">
+      <div class="topbar-title">
+        <strong>سوق الحي</strong>
+        <small id="userSummary">مرحباً بك</small>
+      </div>
+      <button id="logoutBtn" style="background:rgba(255,255,255,0.16);border:none;color:#fff;padding:7px 12px;border-radius:10px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <path d="M14 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h7" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+          <path d="M17 8l4 4-4 4M10 12h11" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        خروج
+      </button>
+    </header>
+
+    <div id="notifBanner" class="notif-banner"></div>
+
+    <main class="container">
+      <!-- تبويب 1: الرئيسية (المتاجر + المواصلات) -->
+      <section id="tab-home" class="tab-pane active">
+        <div class="cats" id="catsBar">
+          <button class="cat-btn active" data-cat="الكل" type="button">الكل</button>
+          <button class="cat-btn" data-cat="مطعم" type="button">مطاعم</button>
+          <button class="cat-btn" data-cat="كافي" type="button">كافي</button>
+          <button class="cat-btn" data-cat="مغلق" type="button">مغالق</button>
+          <button class="cat-btn" data-cat="دكان" type="button">دكاكين</button>
+          <button class="cat-btn" data-cat="صيدلية" type="button">صيدليات</button>
+          <button class="cat-btn" data-cat="مواصلات" type="button">مواصلات</button>
+        </div>
+
+        <!-- بطاقة طلب مشوار -->
+        <div id="rideSection" class="ride-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <strong style="font-size:1rem;">اطلب مشوارك الآن</strong>
+              <div style="font-size:0.78rem;color:#94a3b8;">أمجاد • ركشة • عربية صالون</div>
+            </div>
+            <span class="status-pill status-info">توصيل الحي</span>
+          </div>
+
+          <div class="ride-vehicles" id="vehiclePicker">
+            <button class="vehicle-btn active" data-vehicle="أمجاد" type="button">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M4 14l2-5.5A2 2 0 0 1 7.9 7h8.2A2 2 0 0 1 18 8.5L20 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-1a1.5 1.5 0 0 1-1.5-1.5V17H8v1.5A1.5 1.5 0 0 1 6.5 20h-1A1.5 1.5 0 0 1 4 18.5V14Z" stroke="#5eead4" stroke-width="1.9"/>
+                <circle cx="8" cy="14.5" r="1.2" fill="#38bdf8"/>
+                <circle cx="16" cy="14.5" r="1.2" fill="#38bdf8"/>
+              </svg>
+              أمجاد
+            </button>
+            <button class="vehicle-btn" data-vehicle="ركشة" type="button">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M5 15V9.5A2.5 2.5 0 0 1 7.5 7H14l4 4.5V15H5Z" stroke="#fbbf24" stroke-width="1.9" stroke-linejoin="round"/>
+                <circle cx="7.5" cy="17.5" r="2.2" stroke="#fbbf24" stroke-width="1.9"/>
+                <circle cx="17.5" cy="17.5" r="2.2" stroke="#fbbf24" stroke-width="1.9"/>
+              </svg>
+              ركشة
+            </button>
+            <button class="vehicle-btn" data-vehicle="عربية صالون" type="button">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M3 15.5l1.6-4.4A2 2 0 0 1 6.5 9.8h11a2 2 0 0 1 1.9 1.3L21 15.5V19a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H6v1a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3.5Z" stroke="#38bdf8" stroke-width="1.9"/>
+                <circle cx="7.2" cy="15.2" r="1.3" fill="#5eead4"/>
+                <circle cx="16.8" cy="15.2" r="1.3" fill="#5eead4"/>
+              </svg>
+              عربية صالون
+            </button>
+          </div>
+
+          <input id="ridePickup" name="ridePickup" class="ride-input" placeholder="نقطة الانطلاق (مثال: الشقيلاب مودة - مخبز فتحي)" />
+          <input id="rideDropoff" name="rideDropoff" class="ride-input" placeholder="الوجهة المطلوبة (مثال: الكلاكلة / الجامعة)" />
+          <button id="requestRideBtn" class="btn-primary" style="width:100%;" type="button">إرسال طلب مشوار</button>
+        </div>
+
+        <div id="storesList"></div>
+      </section>
+
+      <!-- تبويب 2: الإعلانات -->
+      <section id="tab-posts" class="tab-pane">
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:1rem;">انشر إعلاناً أو منيو أو عرضاً في الحي</h3>
+          <textarea id="postText" name="postText" class="field" rows="3" placeholder="اكتب عرضك، أسعار اليوم، أو إعلانك..."></textarea>
+          <div class="media-row">
+            <label class="btn-secondary" style="cursor:pointer;">
+              إرفاق صورة
+              <input id="postImageFile" name="postImageFile" type="file" accept="image/*" style="display:none;" />
+            </label>
+            <button id="clearPostImageBtn" class="btn-danger-outline" type="button" style="display:none;">إزالة الصورة</button>
+          </div>
+          <img id="postImagePreview" class="media-preview" alt="معاينة المنشور" />
+          <button id="publishPostBtn" class="btn-primary" style="width:100%;" type="button">نشر الإعلان</button>
+        </div>
+        <div id="postsList"></div>
+      </section>
+
+      <!-- تبويب 3: طلباتي -->
+      <section id="tab-orders" class="tab-pane">
+        <div id="ordersList"></div>
+      </section>
+
+      <!-- تبويب 4: المحادثات -->
+      <section id="tab-chats" class="tab-pane">
+        <div id="chatsList"></div>
+        <div id="chatBox">
+          <div class="chat-header">
+            <strong id="chatTitle" style="font-size:0.95rem;">المحادثة</strong>
+            <button id="closeChatBtn" style="background:none;border:none;color:#cbd5e1;cursor:pointer;font-size:1.1rem;" type="button">✕</button>
+          </div>
+          <div id="messagesList"></div>
+          <div class="chat-footer">
+            <input id="orderItemsInput" name="orderItemsInput" class="field" style="margin-bottom:8px;display:none;" placeholder="تفاصيل الطلب / الأصناف (اختياري)" />
+            <button id="convertToOrderBtn" class="btn-secondary" style="width:100%;margin-bottom:8px;display:none;" type="button">تحويل الاتفاق إلى طلب رسمي</button>
+            <div class="chat-media-bar">
+              <label class="btn-secondary" style="cursor:pointer;padding:8px 12px;font-size:0.82rem;">
+                إرسال صورة / منيو
+                <input id="chatImageFile" name="chatImageFile" type="file" accept="image/*" style="display:none;" />
+              </label>
+              <span id="chatImageStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>
+            </div>
+            <img id="chatImagePreview" class="media-preview" alt="معاينة المنيو" />
+            <form id="chatForm" style="display:flex;gap:8px;">
+              <input id="chatInput" name="chatMessage" class="field" style="margin:0;flex:1;" placeholder="اكتب رسالتك..." />
+              <button class="btn-primary" style="flex:0 0 auto;padding:0 16px;" type="submit">إرسال</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- تبويب 5: حسابي -->
+      <section id="tab-profile" class="tab-pane">
+        <div class="card">
+          <h3 style="margin:0 0 10px;font-size:1rem;">إعدادات الحساب والدور</h3>
+          <input id="profName" name="profName" class="field" placeholder="الاسم (أو اسم المحل)" />
+          <input id="profPhone" name="profPhone" class="field" placeholder="رقم الهاتف" />
+          <select id="profRole" name="profRole" class="field">
+            <option value="customer">زبون / عميل</option>
+            <option value="merchant">صاحب متجر / مطعم / كافي / مغلق / صيدلية</option>
+            <option value="driver">مندوب توصيل / سائق</option>
+          </select>
+          <select id="profStoreCat" name="profStoreCat" class="field" style="display:none;">
+            <option value="مطعم">مطعم</option>
+            <option value="كافي">كافي</option>
+            <option value="مغلق">مغلق</option>
+            <option value="دكان">دكان</option>
+            <option value="صيدلية">صيدلية</option>
+          </select>
+          <select id="profVehicle" name="profVehicle" class="field" style="display:none;">
+            <option value="أمجاد">أمجاد</option>
+            <option value="ركشة">ركشة</option>
+            <option value="عربية صالون">عربية صالون</option>
+          </select>
+          <label class="toggle-row">
+            <span>السماح للآخرين بمحادثتي في الخاص</span>
+            <input id="profAllowDm" name="profAllowDm" type="checkbox" checked />
+          </label>
+          <button id="saveProfileBtn" class="btn-primary" style="width:100%;" type="button">حفظ البيانات</button>
+          <p id="profileMsg" style="font-size:0.84rem;color:var(--primary);margin:8px 0 0;"></p>
+        </div>
+      </section>
+    </main>
+
+    <!-- شريط التنقل السفلي -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="home" type="button">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <path d="M3.5 11L12 4l8.5 7v8.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5V11Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M9.5 21v-5.5a2.5 2.5 0 0 1 5 0V21" stroke="currentColor" stroke-width="2"/>
+        </svg>
+        الرئيسية
+      </button>
+      <button class="nav-btn" data-tab="posts" type="button">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="4" stroke="currentColor" stroke-width="2"/>
+          <path d="M7.5 9.5h9M7.5 13.5h5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        الإعلانات
+      </button>
+      <button class="nav-btn" data-tab="orders" type="button">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <path d="M6.5 7h11l1.2 11.5a1.5 1.5 0 0 1-1.5 1.5H6.8a1.5 1.5 0 0 1-1.5-1.5L6.5 7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M9.5 7V5.5a2.5 2.5 0 0 1 5 0V7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        طلباتي
+        <span id="ordersBadge" class="badge">0</span>
+      </button>
+      <button class="nav-btn" data-tab="chats" type="button">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6.5a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 5 13V6.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        </svg>
+        المحادثات
+        <span id="chatsBadge" class="badge">0</span>
+      </button>
+      <button class="nav-btn" data-tab="profile" type="button">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="8.2" r="3.6" stroke="currentColor" stroke-width="2"/>
+          <path d="M5 19.5a7 7 0 0 1 14 0" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        حسابي
+      </button>
+    </nav>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
+    import {
+      getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signInAnonymously,
+      sendPasswordResetEmail, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, setDoc, getDoc, addDoc, updateDoc, deleteDoc,
+      onSnapshot, query, where, orderBy, serverTimestamp, increment
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBNv0t2XC6PB4_KljfKbEiS91et4gxthjQ",
+      authDomain: "souq-alhay-307f8.firebaseapp.com",
+      projectId: "souq-alhay-307f8",
+      storageBucket: "souq-alhay-307f8.firebasestorage.app",
+      messagingSenderId: "189539522424",
+      appId: "1:189539522424:web:4444a620dbb996e3579a8d",
+      measurementId: "G-XJPXRJJNC4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const isMobileAuth = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia("(display-mode: standalone)").matches;
+
+    getRedirectResult(auth).catch(() => {});
+
+    const escapeHtml = (s = "") => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
+
+    async function compressImageToDataUrl(file, maxWidth = 760, quality = 0.72) {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      const img = await new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = dataUrl;
+      });
+      const scale = Math.min(1, maxWidth / img.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", quality);
+    }
+
+    let currentUser = null;
+    let currentProfile = { name: "", phone: "", role: "customer", storeCat: "دكان", vehicle: "أمجاد", allowDm: true };
+    let activeCat = "الكل";
+    let selectedVehicle = "أمجاد";
+    let storesData = [];
+    let ordersData = [];
+    let directChats = [];
+    let activeChat = null;
+    let pendingPostImage = "";
+    let pendingChatImage = "";
+    let unsubMsgs = null;
+    let unsubListeners = [];
+    const commentUnsubs = new Map();
+    const replyUnsubs = new Map();
+    const commentsByPost = new Map();
+    const repliesByComment = new Map();
+    const openCommentsPosts = new Set();
+    const openReplyForms = new Set();
+    const lastOrderStatus = new Map();
+
+    const ROLE_LABELS = { customer: "عميل", merchant: "تاجر", driver: "مندوب" };
+
+    function categoryIcon(cat) {
+      if (cat === "مطعم") {
+        return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 4v6.5a2.5 2.5 0 0 0 5 0V4M7.5 13v7" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/><path d="M18 4v16" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/><path d="M18 4a3.5 3.5 0 0 1 0 7" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/></svg>`;
+      }
+      if (cat === "كافي") {
+        return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-4Z" stroke="#92400e" stroke-width="2"/><path d="M16 11.5h2a2.5 2.5 0 0 1 0 5h-2" stroke="#92400e" stroke-width="2"/><path d="M8.5 4.5v2.5M12.5 4.5v2.5" stroke="#d97706" stroke-width="2" stroke-linecap="round"/></svg>`;
+      }
+      if (cat === "صيدلية") {
+        return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="5" stroke="#0284c7" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="#0f766e" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+      }
+      if (cat === "مغلق") {
+        return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z" stroke="#0f766e" stroke-width="2" stroke-linejoin="round"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9" stroke="#38bdf8" stroke-width="2"/></svg>`;
+      }
+      return `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5Z" stroke="#0f766e" stroke-width="2"/><circle cx="12" cy="14" r="2.2" fill="#38bdf8"/></svg>`;
+    }
+
+    const chatIconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6.5a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 5 13V6.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`;
+
+    function statusClass(status) {
+      if (status === "تم التسليم") return "status-open";
+      if (status === "ملغي") return "status-closed";
+      if (status === "جاري التوصيل" || status === "جاهز للتسليم") return "status-info";
+      return "status-warn";
+    }
+
+    function cleanupReplyListeners() {
+      replyUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
+      replyUnsubs.clear();
+      repliesByComment.clear();
+    }
+
+    function cleanupCommentListeners() {
+      commentUnsubs.forEach(fn => { try { fn(); } catch (_) {} });
+      commentUnsubs.clear();
+      commentsByPost.clear();
+      cleanupReplyListeners();
+    }
+
+    function cleanupListeners() {
+      unsubListeners.forEach(fn => {
+        try { fn(); } catch (_) {}
+      });
+      unsubListeners = [];
+      cleanupCommentListeners();
+      if (unsubMsgs) {
+        try { unsubMsgs(); } catch (_) {}
+        unsubMsgs = null;
+      }
+      lastOrderStatus.clear();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("notifBanner");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 4000);
+    }
+
+    function countReactions(reactions = {}) {
+      const counts = { heart: 0, like: 0, support: 0, dislike: 0 };
+      Object.values(reactions).forEach(val => {
+        if (counts[val] !== undefined) counts[val]++;
+      });
+      return counts;
+    }
+
+    function renderRepliesHtml(postId, commentId) {
+      const key = `${postId}_${commentId}`;
+      const replies = repliesByComment.get(key) || [];
+      const listHtml = replies.length
+        ? `<div class="replies-box">${replies.map(r => `
+            <div class="reply-item">
+              <strong>${escapeHtml(r.isAnonymous ? "مجهول" : (r.authorName || "عضو"))}</strong>
+              <div style="margin-top:2px;white-space:pre-wrap;">${escapeHtml(r.text || "")}</div>
+            </div>
+          `).join("")}</div>`
+        : "";
+      const formHtml = openReplyForms.has(key) ? `
+        <form class="reply-form" data-reply-post="${postId}" data-reply-comment="${commentId}">
+          <input name="replyText" placeholder="اكتب رداً..." required />
+          <label class="anon-chip"><input type="checkbox" name="replyAnon" class="reply-anon" /> مجهول</label>
+          <button type="submit">رد</button>
+        </form>
+      ` : "";
+      return listHtml + formHtml;
+    }
+
+    function renderCommentsHtml(postId) {
+      if (!openCommentsPosts.has(postId)) return "";
+      const comments = commentsByPost.get(postId) || [];
+      if (!comments.length) {
+        return `<div class="comments-list"><div style="font-size:0.8rem;color:var(--text-muted);">لا توجد تعليقات بعد. كن أول من يعلّق.</div></div>`;
+      }
+      return `<div class="comments-list">${comments.map(c => {
+        const counts = countReactions(c.reactions || {});
+        const myReact = currentUser ? (c.reactions || {})[currentUser.uid] : "";
+        const isAnon = Boolean(c.isAnonymous);
+        const authorLabel = isAnon ? "مجهول" : (c.authorName || "عضو");
+        const isMine = currentUser && !currentUser.isAnonymous && c.authorUid === currentUser.uid;
+        const canDm = !isAnon && c.authorUid && currentUser && c.authorUid !== currentUser.uid;
+        const editBtn = isMine
+          ? `<button class="mini-link" data-edit-comment-post="${postId}" data-edit-comment="${c.id}" type="button">تعديل</button>`
+          : "";
+        const deleteBtn = isMine
+          ? `<button class="mini-link danger" data-delete-comment-post="${postId}" data-delete-comment="${c.id}" type="button">حذف</button>`
+          : "";
+        const dmBtn = canDm
+          ? `<button class="mini-link" data-dm-user="${escapeHtml(c.authorUid)}" data-dm-name="${escapeHtml(authorLabel)}" type="button">خاص</button>`
+          : "";
+        const editedTag = c.editedAt ? `<span style="font-size:0.7rem;color:var(--text-muted);margin-right:4px;">(معدّل)</span>` : "";
+        return `
+          <div class="comment-item">
+            <div class="comment-meta">
+              <strong>${escapeHtml(authorLabel)}</strong>
+              <div class="comment-actions">
+                <button class="mini-link" data-toggle-reply="${postId}" data-comment-id="${c.id}" type="button">رد</button>
+                ${editBtn}
+                ${deleteBtn}
+                ${dmBtn}
+              </div>
+            </div>
+            <div class="comment-text">${escapeHtml(c.text || "")}${editedTag}</div>
+            <div class="comment-reactions">
+              <button class="react-btn ${myReact === "heart" ? "active-heart" : ""}" data-react-comment-post="${postId}" data-react-comment="${c.id}" data-react-type="heart" type="button">♥ (${counts.heart})</button>
+              <button class="react-btn ${myReact === "like" ? "active-like" : ""}" data-react-comment-post="${postId}" data-react-comment="${c.id}" data-react-type="like" type="button">👍 (${counts.like})</button>
+              <button class="react-btn ${myReact === "support" ? "active-support" : ""}" data-react-comment-post="${postId}" data-react-comment="${c.id}" data-react-type="support" type="button">🤝 (${counts.support})</button>
+              <button class="react-btn ${myReact === "dislike" ? "active-dislike" : ""}" data-react-comment-post="${postId}" data-react-comment="${c.id}" data-react-type="dislike" type="button">👎 (${counts.dislike})</button>
+            </div>
+            <div id="replies-box-${postId}-${c.id}">${renderRepliesHtml(postId, c.id)}</div>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+
+    function syncRepliesListeners(postId, commentIds) {
+      const prefix = `${postId}_`;
+      const activeKeys = new Set(commentIds.map(cid => `${postId}_${cid}`));
+      replyUnsubs.forEach((unsub, key) => {
+        if (key.startsWith(prefix) && !activeKeys.has(key)) {
+          try { unsub(); } catch (_) {}
+          replyUnsubs.delete(key);
+          repliesByComment.delete(key);
+        }
+      });
+
+      commentIds.forEach(cid => {
+        const key = `${postId}_${cid}`;
+        if (replyUnsubs.has(key)) return;
+        const q = query(collection(db, "posts", postId, "comments", cid, "replies"), orderBy("createdAt", "asc"));
+        const unsub = onSnapshot(q, (snap) => {
+          repliesByComment.set(key, snap.docs.map(d => ({ id: d.id, ...d.data() })));
+          const box = document.getElementById(`replies-box-${postId}-${cid}`);
+          if (box) box.innerHTML = renderRepliesHtml(postId, cid);
+        }, () => {});
+        replyUnsubs.set(key, unsub);
+      });
+    }
+
+    function syncCommentsListeners(postIds) {
+      const activeSet = new Set(postIds);
+      commentUnsubs.forEach((unsub, pid) => {
+        if (!activeSet.has(pid)) {
+          try { unsub(); } catch (_) {}
+          commentUnsubs.delete(pid);
+          commentsByPost.delete(pid);
+          replyUnsubs.forEach((rUnsub, rKey) => {
+            if (rKey.startsWith(`${pid}_`)) {
+              try { rUnsub(); } catch (_) {}
+              replyUnsubs.delete(rKey);
+              repliesByComment.delete(rKey);
+            }
+          });
+        }
+      });
+
+      postIds.forEach(pid => {
+        if (commentUnsubs.has(pid)) return;
+        const q = query(collection(db, "posts", pid, "comments"), orderBy("createdAt", "asc"));
+        const unsub = onSnapshot(q, (snap) => {
+          const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          commentsByPost.set(pid, docs);
+          const box = document.getElementById(`comments-box-${pid}`);
+          if (box) box.innerHTML = renderCommentsHtml(pid);
+          syncRepliesListeners(pid, docs.map(d => d.id));
+        }, () => {});
+        commentUnsubs.set(pid, unsub);
+      });
+    }
+
+    const emailInput = document.getElementById("emailInput");
+    const passwordInput = document.getElementById("passwordInput");
+    const authStatus = document.getElementById("authStatus");
+
+    document.getElementById("loginBtn").onclick = async () => {
+      authStatus.textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      } catch (e) { authStatus.textContent = "تأكد من البريد الإلكتروني وكلمة السر."; }
+    };
+    document.getElementById("signupBtn").onclick = async () => {
+      authStatus.textContent = "";
+      try {
+        await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
+      } catch (e) { authStatus.textContent = "تعذر إنشاء الحساب (كلمة السر 6 أحرف على الأقل)."; }
+    };
+    document.getElementById("googleBtn").onclick = async () => {
+      authStatus.textContent = "";
+      const provider = new GoogleAuthProvider();
+      try {
+        if (isMobileAuth) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          await signInWithPopup(auth, provider);
+        }
+      } catch (e) {
+        if (!isMobileAuth && (e.code === "auth/popup-blocked" || e.code === "auth/cancelled-popup-request")) {
+          await signInWithRedirect(auth, provider);
+          return;
+        }
+        authStatus.textContent = "تم إلغاء الدخول بـ Google.";
+      }
+    };
+    document.getElementById("guestBtn").onclick = async () => {
+      authStatus.textContent = "";
+      try { await signInAnonymously(auth); }
+      catch (e) { authStatus.textContent = "فعّل Anonymous Auth في Firebase أولاً."; }
+    };
+    document.getElementById("resetBtn").onclick = async () => {
+      const email = emailInput.value.trim();
+      if (!email) { authStatus.textContent = "اكتب بريدك الإلكتروني أولاً."; return; }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        authStatus.style.color = "#6ee7b7";
+        authStatus.textContent = "تم إرسال رابط استعادة كلمة السر لبريدك.";
+      } catch (e) {
+        authStatus.style.color = "#fca5a5";
+        authStatus.textContent = "تعذر إرسال الرابط.";
+      }
+    };
+    document.getElementById("logoutBtn").onclick = () => signOut(auth);
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.onclick = () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        document.getElementById(`tab-${target}`).classList.add("active");
+      };
+    });
+
+    document.getElementById("vehiclePicker").onclick = (e) => {
+      const btn = e.target.closest(".vehicle-btn");
+      if (!btn) return;
+      document.querySelectorAll("#vehiclePicker .vehicle-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedVehicle = btn.dataset.vehicle;
+    };
+
+    document.getElementById("requestRideBtn").onclick = async () => {
+      if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك لطلب مشوار.");
+      const pickup = document.getElementById("ridePickup").value.trim();
+      const dropoff = document.getElementById("rideDropoff").value.trim();
+      if (!pickup || !dropoff) return showToast("اكتب نقطة الانطلاق والوجهة.");
+      try {
+        await addDoc(collection(db, "orders"), {
+          type: "ride",
+          vehicle: selectedVehicle,
+          pickup,
+          dropoff,
+          customerUid: currentUser.uid,
+          customerName: currentProfile.name || "عميل",
+          customerRole: currentProfile.role || "customer",
+          merchantUid: null,
+          storeId: "ride",
+          storeName: `مشوار (${selectedVehicle})`,
+          storeCat: "مواصلات",
+          driverId: null,
+          status: "جديد",
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("ridePickup").value = "";
+        document.getElementById("rideDropoff").value = "";
+        showToast(`تم إرسال طلب مشوار ${selectedVehicle}!`);
+        document.querySelector('[data-tab="orders"]').click();
+      } catch (e) {
+        showToast("تعذر إرسال طلب المشوار.");
+      }
+    };
+
+    document.getElementById("catsBar").onclick = (e) => {
+      const btn = e.target.closest(".cat-btn");
+      if (!btn) return;
+      document.querySelectorAll("#catsBar .cat-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeCat = btn.dataset.cat;
+      document.getElementById("rideSection").style.display = (activeCat === "الكل" || activeCat === "مواصلات") ? "block" : "none";
+      renderStores();
+    };
+
+    const profRole = document.getElementById("profRole");
+    function toggleRoleFields() {
+      document.getElementById("profStoreCat").style.display = profRole.value === "merchant" ? "block" : "none";
+      document.getElementById("profVehicle").style.display = profRole.value === "driver" ? "block" : "none";
+    }
+    profRole.onchange = toggleRoleFields;
+
+    document.getElementById("saveProfileBtn").onclick = async () => {
+      if (!currentUser || currentUser.isAnonymous) {
+        document.getElementById("profileMsg").textContent = "سجّل بحساب كامل لحفظ الدور والمتجر.";
+        return;
+      }
+      try {
+        const allowDm = document.getElementById("profAllowDm").checked;
+        const data = {
+          name: document.getElementById("profName").value.trim() || "مستخدم",
+          phone: document.getElementById("profPhone").value.trim(),
+          role: profRole.value,
+          storeCat: document.getElementById("profStoreCat").value,
+          vehicle: document.getElementById("profVehicle").value,
+          allowDm,
+          updatedAt: serverTimestamp()
+        };
+        await setDoc(doc(db, "users", currentUser.uid), data, { merge: true });
+        if (data.role === "merchant") {
+          await setDoc(doc(db, "stores", currentUser.uid), {
+            ownerUid: currentUser.uid,
+            name: data.name,
+            phone: data.phone,
+            category: data.storeCat,
+            open: true,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+        currentProfile = data;
+        document.getElementById("userSummary").textContent = `${data.name} • ${ROLE_LABELS[data.role]}`;
+        document.getElementById("profileMsg").textContent = "تم حفظ البيانات بنجاح.";
+      } catch (e) {
+        document.getElementById("profileMsg").textContent = "تعذر حفظ البيانات (تحقق من الصلاحيات).";
+      }
+    };
+
+    function renderStores() {
+      if (activeCat === "مواصلات") {
+        document.getElementById("storesList").innerHTML = "";
+        return;
+      }
+      const list = activeCat === "الكل" ? storesData : storesData.filter(s => s.category === activeCat);
+      document.getElementById("storesList").innerHTML = list.length ? list.map(s => {
+        const isOwnStore = currentUser && s.ownerUid === currentUser.uid;
+        return `
+          <div class="card">
+            <div class="store-head">
+              <div class="store-info">
+                <div class="icon-badge">${categoryIcon(s.category)}</div>
+                <div>
+                  <strong>${escapeHtml(s.name)}</strong>
+                  <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(s.category)} • ${escapeHtml(s.phone || "متاح للطلب")}</div>
+                </div>
+              </div>
+              <span class="status-pill ${s.open !== false ? "status-open" : "status-closed"}">${s.open !== false ? "مفتوح" : "مغلق"}</span>
+            </div>
+            <div class="btn-row">
+              <button class="btn-primary" data-order-store="${escapeHtml(s.id)}" ${(s.open === false || isOwnStore) ? "disabled" : ""} type="button">${isOwnStore ? "متجرك" : "اطلب الآن"}</button>
+              <button class="btn-secondary" data-chat-store="${escapeHtml(s.id)}" ${isOwnStore ? "disabled" : ""} type="button">${chatIconSvg} ${isOwnStore ? "حسابك" : "شات مباشر"}</button>
+            </div>
+          </div>
+        `;
+      }).join("") : `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد متاجر في هذا التصنيف حالياً.</div>`;
+    }
+
+    function renderOrderActions(o) {
+      if (!currentUser) return "";
+      const isMerchant = o.merchantUid && o.merchantUid === currentUser.uid;
+      const isCustomer = o.customerUid === currentUser.uid;
+      const isDriver = currentProfile.role === "driver";
+      const btns = [];
+
+      if (isMerchant) {
+        if (o.status === "جديد") {
+          btns.push(`<button class="btn-primary" data-order-action="confirm" data-order-id="${o.id}" type="button">تأكيد الطلب</button>`);
+        } else if (o.status === "مؤكد") {
+          btns.push(`<button class="btn-primary" data-order-action="prep" data-order-id="${o.id}" type="button">قيد التجهيز</button>`);
+        } else if (o.status === "قيد التجهيز") {
+          btns.push(`<button class="btn-primary" data-order-action="ready" data-order-id="${o.id}" type="button">جاهز للتسليم</button>`);
+        }
+      }
+
+      if (isDriver && o.status !== "ملغي" && o.status !== "تم التسليم") {
+        if (!o.driverId) {
+          btns.push(`<button class="btn-secondary" data-order-action="claim" data-order-id="${o.id}" type="button">استلام التوصيل</button>`);
+        } else if (o.driverId === currentUser.uid) {
+          btns.push(`<button class="btn-primary" data-order-action="deliver" data-order-id="${o.id}" type="button">تم التسليم</button>`);
+        }
+      }
+
+      if (isCustomer && o.status === "جديد") {
+        btns.push(`<button class="btn-danger-outline" data-order-action="cancel" data-order-id="${o.id}" type="button">إلغاء الطلب</button>`);
+      }
+
+      btns.push(`<button class="btn-secondary" data-open-order="${o.id}" type="button">${chatIconSvg} فتح الشات</button>`);
+      return `<div class="btn-row">${btns.join("")}</div>`;
+    }
+
+    /* ================= صور المنشورات والتفاعلات ================= */
+    const postImageFile = document.getElementById("postImageFile");
+    const postImagePreview = document.getElementById("postImagePreview");
+    const clearPostImageBtn = document.getElementById("clearPostImageBtn");
+
+    postImageFile.onchange = async () => {
+      const file = postImageFile.files?.[0];
+      if (!file) return;
+      try {
+        pendingPostImage = await compressImageToDataUrl(file);
+        postImagePreview.src = pendingPostImage;
+        postImagePreview.style.display = "block";
+        clearPostImageBtn.style.display = "inline-block";
+      } catch (e) {
+        showToast("تعذر تحميل الصورة.");
+      }
+    };
+
+    clearPostImageBtn.onclick = () => {
+      pendingPostImage = "";
+      postImageFile.value = "";
+      postImagePreview.src = "";
+      postImagePreview.style.display = "none";
+      clearPostImageBtn.style.display = "none";
+    };
+
+    document.getElementById("publishPostBtn").onclick = async () => {
+      if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك لنشر إعلان.");
+      const text = document.getElementById("postText").value.trim();
+      if (!text && !pendingPostImage) return showToast("اكتب نصاً أو أرفق صورة.");
+      try {
+        await addDoc(collection(db, "posts"), {
+          authorUid: currentUser.uid,
+          authorName: currentProfile.name || "عضو في الحي",
+          text,
+          imageUrl: pendingPostImage || "",
+          reactions: {},
+          commentsCount: 0,
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("postText").value = "";
+        clearPostImageBtn.click();
+        showToast("تم نشر الإعلان!");
+      } catch (e) { showToast("تعذر نشر الإعلان."); }
+    };
+
+    /* ================= صور الشات والمنيو ================= */
+    const chatImageFile = document.getElementById("chatImageFile");
+    const chatImagePreview = document.getElementById("chatImagePreview");
+    const chatImageStatus = document.getElementById("chatImageStatus");
+
+    chatImageFile.onchange = async () => {
+      const file = chatImageFile.files?.[0];
+      if (!file) return;
+      try {
+        pendingChatImage = await compressImageToDataUrl(file);
+        chatImagePreview.src = pendingChatImage;
+        chatImagePreview.style.display = "block";
+        chatImageStatus.textContent = "الصورة جاهزة للإرسال";
+      } catch (e) {
+        showToast("تعذر تجهيز الصورة.");
+      }
+    };
+
+    function clearChatImage() {
+      pendingChatImage = "";
+      chatImageFile.value = "";
+      chatImagePreview.src = "";
+      chatImagePreview.style.display = "none";
+      chatImageStatus.textContent = "";
+    }
+
+    async function openUserDirectChat(targetUid, targetName) {
+      if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك لبدء الشات.");
+      if (!targetUid || targetUid === currentUser.uid) return;
+      try {
+        const targetSnap = await getDoc(doc(db, "users", targetUid));
+        if (targetSnap.exists() && targetSnap.data().allowDm === false) {
+          return showToast("هذا المستخدم منع المحادثات الخاصة.");
+        }
+        const ids = [currentUser.uid, targetUid].sort();
+        const chatId = `${ids[0]}_${ids[1]}`;
+        const myName = currentProfile.name || ROLE_LABELS[currentProfile.role] || "عضو";
+        await setDoc(doc(db, "chats", chatId), {
+          participants: ids,
+          customerUid: currentUser.uid,
+          customerName: myName,
+          customerRole: currentProfile.role || "customer",
+          merchantUid: targetUid,
+          storeId: targetUid,
+          storeName: targetName || "مستخدم",
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        openChatPanel("direct", chatId, `خاص: ${targetName || "مستخدم"}`, null);
+      } catch (e) { showToast("تعذر فتح الشات الخاص."); }
+    }
+
+    async function openDirectChat(store) {
+      if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك لبدء الشات.");
+      if (store.ownerUid === currentUser.uid) return showToast("هذا متجرك الخاص.");
+      try {
+        const ownerSnap = await getDoc(doc(db, "users", store.ownerUid));
+        if (ownerSnap.exists() && ownerSnap.data().allowDm === false) {
+          return showToast("هذا المتجر أوقف المحادثات الخاصة.");
+        }
+        const ids = [currentUser.uid, store.ownerUid].sort();
+        const chatId = `${ids[0]}_${ids[1]}`;
+        await setDoc(doc(db, "chats", chatId), {
+          participants: ids,
+          customerUid: currentUser.uid,
+          customerName: currentProfile.name || (currentProfile.role === "merchant" ? "تاجر" : "عميل"),
+          customerRole: currentProfile.role || "customer",
+          merchantUid: store.ownerUid,
+          storeId: store.id,
+          storeName: store.name,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        openChatPanel("direct", chatId, `شات مباشر: ${store.name}`, store);
+      } catch (e) { showToast("تعذر فتح الشات."); }
+    }
+
+    function openChatPanel(type, id, title, store = null) {
+      activeChat = { type, id, title, store };
+      clearChatImage();
+      document.getElementById("chatTitle").textContent = title;
+      const showOrderBox = (type === "direct" && store && store.ownerUid !== currentUser.uid);
+      document.getElementById("convertToOrderBtn").style.display = showOrderBox ? "block" : "none";
+      document.getElementById("orderItemsInput").style.display = showOrderBox ? "block" : "none";
+      document.getElementById("chatBox").classList.add("open");
+      document.querySelector('[data-tab="chats"]').click();
+
+      if (unsubMsgs) unsubMsgs();
+      const path = type === "direct" ? collection(db, "chats", id, "messages") : collection(db, "orders", id, "messages");
+      const q = query(path, orderBy("createdAt", "asc"));
+      unsubMsgs = onSnapshot(q, (snap) => {
+        const list = document.getElementById("messagesList");
+        list.innerHTML = snap.docs.map(d => {
+          const m = d.data();
+          const mine = m.uid === currentUser.uid;
+          const imgHtml = m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" alt="منيو / صورة" />` : "";
+          const textHtml = m.text ? `<div>${escapeHtml(m.text)}</div>` : "";
+          return `<div class="msg ${mine ? "mine" : ""}"><small>${escapeHtml(m.senderLabel || "")}</small>${textHtml}${imgHtml}</div>`;
+        }).join("");
+        list.scrollTop = list.scrollHeight;
+      }, () => {});
+    }
+
+    document.getElementById("closeChatBtn").onclick = () => {
+      document.getElementById("chatBox").classList.remove("open");
+      clearChatImage();
+      if (unsubMsgs) unsubMsgs();
+    };
+
+    document.getElementById("chatForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (!activeChat || !currentUser) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text && !pendingChatImage) return;
+      const senderLabel = currentProfile.name || ROLE_LABELS[currentProfile.role] || "عميل";
+      const imageUrl = pendingChatImage || "";
+      try {
+        if (activeChat.type === "direct") {
+          await addDoc(collection(db, "chats", activeChat.id, "messages"), {
+            uid: currentUser.uid,
+            senderLabel,
+            text,
+            imageUrl,
+            createdAt: serverTimestamp()
+          });
+          await setDoc(doc(db, "chats", activeChat.id), {
+            lastMessage: imageUrl ? (text ? `منيو: ${text}` : "أرسل صورة منيو") : text,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        } else {
+          await addDoc(collection(db, "orders", activeChat.id, "messages"), {
+            uid: currentUser.uid,
+            senderLabel,
+            text,
+            imageUrl,
+            createdAt: serverTimestamp()
+          });
+        }
+        input.value = "";
+        clearChatImage();
+      } catch (err) { showToast("تعذر إرسال الرسالة."); }
+    };
+
+    document.getElementById("convertToOrderBtn").onclick = async () => {
+      if (!activeChat || !activeChat.store) return;
+      const s = activeChat.store;
+      const itemsNote = document.getElementById("orderItemsInput").value.trim();
+      try {
+        const orderRef = await addDoc(collection(db, "orders"), {
+          type: "store",
+          customerUid: currentUser.uid,
+          customerName: currentProfile.name || (currentProfile.role === "merchant" ? "تاجر" : "عميل"),
+          customerRole: currentProfile.role || "customer",
+          merchantUid: s.ownerUid,
+          storeId: s.id,
+          storeName: s.name,
+          storeCat: s.category,
+          itemsNote,
+          driverId: null,
+          status: "جديد",
+          createdAt: serverTimestamp()
+        });
+        document.getElementById("orderItemsInput").value = "";
+        showToast("تم تحويل الاتفاق إلى طلب رسمي!");
+        openChatPanel("order", orderRef.id, `طلب من: ${s.name}`);
+      } catch (e) { showToast("تعذر تحويل الاتفاق إلى طلب."); }
+    };
+
+    document.body.addEventListener("click", async (e) => {
+      const deletePostBtn = e.target.closest("[data-delete-post]");
+      if (deletePostBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك أولاً.");
+        const postId = deletePostBtn.dataset.deletePost;
+        if (!confirm("هل تريد حذف هذا الإعلان نهائياً؟")) return;
+        try {
+          await deleteDoc(doc(db, "posts", postId));
+          showToast("تم حذف الإعلان.");
+        } catch (err) { showToast("تعذر حذف الإعلان."); }
+        return;
+      }
+
+      const editCommentBtn = e.target.closest("[data-edit-comment]");
+      if (editCommentBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك أولاً.");
+        const postId = editCommentBtn.dataset.editCommentPost;
+        const commentId = editCommentBtn.dataset.editComment;
+        const comment = (commentsByPost.get(postId) || []).find(x => x.id === commentId);
+        const nextText = prompt("عدّل تعليقك:", comment?.text || "");
+        if (!nextText || !nextText.trim() || nextText.trim() === comment?.text) return;
+        try {
+          await updateDoc(doc(db, "posts", postId, "comments", commentId), {
+            text: nextText.trim(),
+            editedAt: serverTimestamp()
+          });
+          showToast("تم تعديل التعليق.");
+        } catch (err) { showToast("تعذر تعديل التعليق."); }
+        return;
+      }
+
+      const deleteCommentBtn = e.target.closest("[data-delete-comment]");
+      if (deleteCommentBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك أولاً.");
+        const postId = deleteCommentBtn.dataset.deleteCommentPost;
+        const commentId = deleteCommentBtn.dataset.deleteComment;
+        if (!confirm("هل تريد حذف هذا التعليق؟")) return;
+        try {
+          await deleteDoc(doc(db, "posts", postId, "comments", commentId));
+          await updateDoc(doc(db, "posts", postId), { commentsCount: increment(-1) }).catch(() => {});
+          showToast("تم حذف التعليق.");
+        } catch (err) { showToast("تعذر حذف التعليق."); }
+        return;
+      }
+
+      const dmBtn = e.target.closest("[data-dm-user]");
+      if (dmBtn) {
+        openUserDirectChat(dmBtn.dataset.dmUser, dmBtn.dataset.dmName);
+        return;
+      }
+
+      const toggleReplyBtn = e.target.closest("[data-toggle-reply]");
+      if (toggleReplyBtn) {
+        const pid = toggleReplyBtn.dataset.toggleReply;
+        const cid = toggleReplyBtn.dataset.commentId;
+        const key = `${pid}_${cid}`;
+        if (openReplyForms.has(key)) openReplyForms.delete(key);
+        else openReplyForms.add(key);
+        const box = document.getElementById(`replies-box-${pid}-${cid}`);
+        if (box) box.innerHTML = renderRepliesHtml(pid, cid);
+        return;
+      }
+
+      const toggleCommentsBtn = e.target.closest("[data-toggle-comments]");
+      if (toggleCommentsBtn) {
+        const pid = toggleCommentsBtn.dataset.toggleComments;
+        if (openCommentsPosts.has(pid)) openCommentsPosts.delete(pid);
+        else openCommentsPosts.add(pid);
+        const box = document.getElementById(`comments-box-${pid}`);
+        if (box) box.innerHTML = renderCommentsHtml(pid);
+        return;
+      }
+
+      const reactCommentBtn = e.target.closest("[data-react-comment]");
+      if (reactCommentBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك للتفاعل.");
+        const postId = reactCommentBtn.dataset.reactCommentPost;
+        const commentId = reactCommentBtn.dataset.reactComment;
+        const type = reactCommentBtn.dataset.reactType;
+        try {
+          const cRef = doc(db, "posts", postId, "comments", commentId);
+          const snap = await getDoc(cRef);
+          if (!snap.exists()) return showToast("التعليق غير موجود.");
+          const currentReactions = { ...(snap.data()?.reactions || {}) };
+          if (currentReactions[currentUser.uid] === type) delete currentReactions[currentUser.uid];
+          else currentReactions[currentUser.uid] = type;
+          await setDoc(cRef, { reactions: currentReactions }, { merge: true });
+        } catch (err) { showToast("تعذر تسجيل التفاعل على التعليق."); }
+        return;
+      }
+
+      const actionBtn = e.target.closest("[data-order-action]");
+      if (actionBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك أولاً.");
+        const orderId = actionBtn.dataset.orderId;
+        const action = actionBtn.dataset.orderAction;
+        try {
+          if (action === "confirm") {
+            await updateDoc(doc(db, "orders", orderId), { status: "مؤكد", confirmedAt: serverTimestamp() });
+            showToast("تم تأكيد الطلب.");
+          } else if (action === "prep") {
+            await updateDoc(doc(db, "orders", orderId), { status: "قيد التجهيز" });
+            showToast("تم تحديث الحالة إلى قيد التجهيز.");
+          } else if (action === "ready") {
+            await updateDoc(doc(db, "orders", orderId), { status: "جاهز للتسليم" });
+            showToast("الطلب جاهز للتسليم.");
+          } else if (action === "claim") {
+            await updateDoc(doc(db, "orders", orderId), { driverId: currentUser.uid, status: "جاري التوصيل" });
+            showToast("تم استلام التوصيل.");
+          } else if (action === "deliver") {
+            await updateDoc(doc(db, "orders", orderId), { status: "تم التسليم", deliveredAt: serverTimestamp() });
+            showToast("تم تسليم الطلب بنجاح.");
+          } else if (action === "cancel") {
+            await updateDoc(doc(db, "orders", orderId), { status: "ملغي" });
+            showToast("تم إلغاء الطلب.");
+          }
+        } catch (err) {
+          showToast("تعذر تحديث حالة الطلب (تحقق من الصلاحيات).");
+        }
+        return;
+      }
+
+      const chatBtn = e.target.closest("[data-chat-store]");
+      if (chatBtn) {
+        const s = storesData.find(x => x.id === chatBtn.dataset.chatStore);
+        if (s) openDirectChat(s);
+        return;
+      }
+      const orderBtn = e.target.closest("[data-order-store]");
+      if (orderBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك لعمل طلب.");
+        const s = storesData.find(x => x.id === orderBtn.dataset.orderStore);
+        if (!s) return;
+        if (s.ownerUid === currentUser.uid) return showToast("لا يمكنك الطلب من متجرك الخاص.");
+        try {
+          const ref = await addDoc(collection(db, "orders"), {
+            type: "store",
+            customerUid: currentUser.uid,
+            customerName: currentProfile.name || (currentProfile.role === "merchant" ? "تاجر" : "عميل"),
+            customerRole: currentProfile.role || "customer",
+            merchantUid: s.ownerUid,
+            storeId: s.id,
+            storeName: s.name,
+            storeCat: s.category,
+            itemsNote: "",
+            driverId: null,
+            status: "جديد",
+            createdAt: serverTimestamp()
+          });
+          showToast("تم إنشاء الطلب بنجاح!");
+          openChatPanel("order", ref.id, `طلب من: ${s.name}`);
+        } catch (err) { showToast("تعذر إنشاء الطلب."); }
+        return;
+      }
+
+      const reactBtn = e.target.closest("[data-react-post]");
+      if (reactBtn) {
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك للتفاعل.");
+        const postId = reactBtn.dataset.reactPost;
+        const type = reactBtn.dataset.reactType;
+        try {
+          const postRef = doc(db, "posts", postId);
+          const snap = await getDoc(postRef);
+          const currentReactions = { ...(snap.data()?.reactions || {}) };
+          if (currentReactions[currentUser.uid] === type) {
+            delete currentReactions[currentUser.uid];
+          } else {
+            currentReactions[currentUser.uid] = type;
+          }
+          await updateDoc(postRef, { reactions: currentReactions });
+        } catch (err) { showToast("تعذر تسجيل التفاعل."); }
+        return;
+      }
+
+      const openDirect = e.target.closest("[data-open-direct]");
+      if (openDirect) {
+        const c = directChats.find(x => x.id === openDirect.dataset.openDirect);
+        if (c) {
+          const store = storesData.find(x => x.id === c.storeId) || { id: c.storeId, ownerUid: c.merchantUid, name: c.storeName, category: "متجر" };
+          openChatPanel("direct", c.id, c.merchantUid === currentUser.uid ? `عميل: ${c.customerName}` : `محل: ${c.storeName}`, store);
+        }
+        return;
+      }
+      const openOrd = e.target.closest("[data-open-order]");
+      if (openOrd) {
+        const o = ordersData.find(x => x.id === openOrd.dataset.openOrder);
+        if (o) openChatPanel("order", o.id, `طلب: ${o.storeName}`);
+      }
+    });
+
+    document.body.addEventListener("submit", async (e) => {
+      const replyForm = e.target.closest(".reply-form");
+      if (replyForm) {
+        e.preventDefault();
+        if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك للرد.");
+        const postId = replyForm.dataset.replyPost;
+        const commentId = replyForm.dataset.replyComment;
+        const input = replyForm.querySelector("input[name='replyText']");
+        const isAnon = Boolean(replyForm.querySelector(".reply-anon")?.checked);
+        const text = input.value.trim();
+        if (!text) return;
+        try {
+          await addDoc(collection(db, "posts", postId, "comments", commentId, "replies"), {
+            authorUid: currentUser.uid,
+            authorName: isAnon ? "مجهول" : (currentProfile.name || "عضو"),
+            isAnonymous: isAnon,
+            text,
+            createdAt: serverTimestamp()
+          });
+          input.value = "";
+        } catch (err) { showToast("تعذر إرسال الرد."); }
+        return;
+      }
+
+      const form = e.target.closest(".comment-form");
+      if (!form) return;
+      e.preventDefault();
+      if (!currentUser || currentUser.isAnonymous) return showToast("سجّل دخولك للتعليق.");
+      const postId = form.dataset.postId;
+      const input = form.querySelector("input[name='commentText']");
+      const isAnon = Boolean(form.querySelector(".comment-anon")?.checked);
+      const text = input.value.trim();
+      if (!text) return;
+      try {
+        openCommentsPosts.add(postId);
+        await addDoc(collection(db, "posts", postId, "comments"), {
+          authorUid: currentUser.uid,
+          authorName: isAnon ? "مجهول" : (currentProfile.name || "عضو"),
+          isAnonymous: isAnon,
+          text,
+          reactions: {},
+          createdAt: serverTimestamp()
+        });
+        await updateDoc(doc(db, "posts", postId), { commentsCount: increment(1) });
+        input.value = "";
+      } catch (err) { showToast("تعذر إرسال التعليق."); }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      cleanupListeners();
+      currentUser = user;
+      if (!user) {
+        document.getElementById("splashAuth").style.display = "flex";
+        document.getElementById("appShell").style.display = "none";
+        return;
+      }
+      document.getElementById("splashAuth").style.display = "none";
+      document.getElementById("appShell").style.display = "block";
+
+      if (!user.isAnonymous) {
+        try {
+          const snap = await getDoc(doc(db, "users", user.uid));
+          if (snap.exists()) {
+            currentProfile = { allowDm: true, ...snap.data() };
+            document.getElementById("profName").value = currentProfile.name || "";
+            document.getElementById("profPhone").value = currentProfile.phone || "";
+            document.getElementById("profRole").value = currentProfile.role || "customer";
+            document.getElementById("profStoreCat").value = currentProfile.storeCat || "دكان";
+            document.getElementById("profVehicle").value = currentProfile.vehicle || "أمجاد";
+            document.getElementById("profAllowDm").checked = currentProfile.allowDm !== false;
+            toggleRoleFields();
+          }
+        } catch (e) {}
+        document.getElementById("userSummary").textContent = `${currentProfile.name || "مستخدم"} • ${ROLE_LABELS[currentProfile.role] || "عميل"}`;
+      } else {
+        document.getElementById("userSummary").textContent = "تصفح كزائر";
+      }
+
+      unsubListeners.push(onSnapshot(collection(db, "stores"), (snap) => {
+        storesData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderStores();
+      }, () => {}));
+
+      unsubListeners.push(onSnapshot(query(collection(db, "posts"), orderBy("createdAt", "desc")), (snap) => {
+        const postIds = snap.docs.map(d => d.id);
+        postIds.forEach(pid => openCommentsPosts.add(pid));
+
+        document.getElementById("postsList").innerHTML = snap.docs.map(d => {
+          const p = d.data();
+          const counts = countReactions(p.reactions || {});
+          const myReact = currentUser ? (p.reactions || {})[currentUser.uid] : "";
+          const isMinePost = currentUser && !currentUser.isAnonymous && p.authorUid === currentUser.uid;
+          const deletePostBtn = isMinePost
+            ? `<button class="btn-danger-outline" data-delete-post="${d.id}" type="button">حذف الإعلان</button>`
+            : "";
+          const imgHtml = p.imageUrl ? `<img class="post-img" src="${escapeHtml(p.imageUrl)}" alt="صورة منشور" />` : "";
+          const textHtml = p.text ? `<p style="margin:6px 0;font-size:0.92rem;white-space:pre-wrap;">${escapeHtml(p.text)}</p>` : "";
+          return `
+            <div class="card">
+              <div class="post-head">
+                <strong style="font-size:0.92rem;">${escapeHtml(p.authorName || "عضو")}</strong>
+                ${deletePostBtn}
+              </div>
+              ${textHtml}
+              ${imgHtml}
+              <div class="reactions-bar">
+                <button class="react-btn ${myReact === "heart" ? "active-heart" : ""}" data-react-post="${d.id}" data-react-type="heart" type="button">♥ قلب (${counts.heart})</button>
+                <button class="react-btn ${myReact === "like" ? "active-like" : ""}" data-react-post="${d.id}" data-react-type="like" type="button">👍 لايك (${counts.like})</button>
+                <button class="react-btn ${myReact === "support" ? "active-support" : ""}" data-react-post="${d.id}" data-react-type="support" type="button">🤝 أدعمه (${counts.support})</button>
+                <button class="react-btn ${myReact === "dislike" ? "active-dislike" : ""}" data-react-post="${d.id}" data-react-type="dislike" type="button">👎 لم يعجبني (${counts.dislike})</button>
+              </div>
+              <div class="comments-wrap">
+                <button class="comments-toggle" data-toggle-comments="${d.id}" type="button">التعليقات (${p.commentsCount || 0})</button>
+                <div id="comments-box-${d.id}">${renderCommentsHtml(d.id)}</div>
+                <form class="comment-form" data-post-id="${d.id}">
+                  <input name="commentText" placeholder="اكتب تعليقاً..." required />
+                  <label class="anon-chip"><input type="checkbox" name="commentAnon" class="comment-anon" /> مجهول</label>
+                  <button type="submit">إرسال</button>
+                </form>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        syncCommentsListeners(postIds);
+      }, () => {}));
+
+      if (!user.isAnonymous) {
+        const ordersMap = new Map();
+        const renderOrdersFromMap = () => {
+          ordersData = Array.from(ordersMap.values())
+            .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+          document.getElementById("ordersList").innerHTML = ordersData.length ? ordersData.map(o => {
+            const roleTag = o.customerRole === "merchant" ? " • طلب بين متاجر" : "";
+            const itemsLine = o.itemsNote
+              ? `<div style="font-size:0.78rem;color:#334155;margin-top:3px;">الأصناف: ${escapeHtml(o.itemsNote)}</div>`
+              : "";
+            const routeLine = (o.pickup && o.dropoff)
+              ? `<div style="font-size:0.78rem;color:#0f766e;margin-top:4px;">من: ${escapeHtml(o.pickup)} ← إلى: ${escapeHtml(o.dropoff)}</div>`
+              : "";
+            return `
+              <div class="order-card">
+                <div class="order-top">
+                  <div>
+                    <strong>${escapeHtml(o.storeName || "متجر")}</strong>
+                    <div style="font-size:0.8rem;color:var(--text-muted);">العميل: ${escapeHtml(o.customerName || "عميل")}${roleTag}</div>
+                    ${itemsLine}
+                    ${routeLine}
+                  </div>
+                  <span class="status-pill ${statusClass(o.status)}">${escapeHtml(o.status || "جديد")}</span>
+                </div>
+                ${renderOrderActions(o)}
+              </div>
+            `;
+          }).join("") : `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد طلبات حتى الآن.</div>`;
+
+          const activeCount = ordersData.filter(o => o.status !== "تم التسليم" && o.status !== "ملغي").length;
+          const badge = document.getElementById("ordersBadge");
+          if (activeCount > 0) {
+            badge.textContent = activeCount;
+            badge.style.display = "inline-block";
+          } else {
+            badge.style.display = "none";
+          }
+        };
+
+        const attachOrderListener = (q) => {
+          const unsub = onSnapshot(q, (snap) => {
+            snap.docChanges().forEach(ch => {
+              if (ch.type === "removed") {
+                ordersMap.delete(ch.doc.id);
+              } else {
+                const data = { id: ch.doc.id, ...ch.doc.data() };
+                const prevStatus = lastOrderStatus.get(ch.doc.id);
+                if (prevStatus && prevStatus !== data.status) {
+                  showToast(`تحديث طلب ${data.storeName || ""}: ${data.status}`);
+                }
+                lastOrderStatus.set(ch.doc.id, data.status);
+                ordersMap.set(ch.doc.id, data);
+              }
+            });
+            renderOrdersFromMap();
+          }, () => {});
+          unsubListeners.push(unsub);
+        };
+
+        attachOrderListener(query(collection(db, "orders"), where("customerUid", "==", user.uid)));
+        attachOrderListener(query(collection(db, "orders"), where("merchantUid", "==", user.uid)));
+        attachOrderListener(query(collection(db, "orders"), where("driverId", "==", user.uid)));
+        if (currentProfile.role === "driver") {
+          attachOrderListener(query(collection(db, "orders"), where("driverId", "==", null)));
+        }
+
+        unsubListeners.push(onSnapshot(query(collection(db, "chats"), where("participants", "array-contains", user.uid)), (snap) => {
+          directChats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const list = document.getElementById("chatsList");
+          list.innerHTML = directChats.length ? directChats.map(c => {
+            const title = c.merchantUid === user.uid ? `عميل: ${c.customerName}` : `محل: ${c.storeName}`;
+            return `
+              <div class="chat-item" data-open-direct="${c.id}">
+                <div>
+                  <strong>${escapeHtml(title)}</strong>
+                  <div style="font-size:0.8rem;color:var(--text-muted);">${escapeHtml(c.lastMessage || "ابدأ المحادثة")}</div>
+                </div>
+                <span class="cat-btn">${chatIconSvg} شات</span>
+              </div>
+            `;
+          }).join("") : `<div class="card" style="text-align:center;color:var(--text-muted);">لا توجد محادثات مباشرة بعد.</div>`;
+        }, () => {}));
+      }
+    });
+  </script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
