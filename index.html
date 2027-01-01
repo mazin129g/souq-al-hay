@@ -21,6 +21,7 @@
       --danger: #dc2626;
       --warning: #d97706;
       --success: #16a34a;
+      --gold: #d4af37;
       --radius: 16px;
     }
 
@@ -150,15 +151,16 @@
     .topbar-title small { font-size: 0.78rem; opacity: 0.9; }
     .notif-banner {
       display: none;
-      background: #090d16;
-      color: #f8fafc;
+      background: #2b2410;
+      color: #f5d061;
       padding: 10px 14px;
       font-size: 0.88rem;
+      font-weight: 700;
       text-align: center;
       position: sticky;
       top: 60px;
       z-index: 19;
-      border-bottom: 1px solid rgba(94, 234, 212, 0.25);
+      border-bottom: 1px solid var(--gold);
     }
 
     .container { max-width: 700px; margin: 0 auto; padding: 12px; }
@@ -662,6 +664,11 @@
       border-radius: 999px;
       display: none;
     }
+    #chatsBadge {
+      background: var(--gold);
+      color: #111827;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -898,7 +905,7 @@
         طلباتي
         <span id="ordersBadge" class="badge">0</span>
       </button>
-      <button class="nav-btn" data-tab="chats" type="button">
+      <button id="chatsTabBtn" class="nav-btn" data-tab="chats" type="button">
         <svg width="23" height="23" viewBox="0 0 24 24" fill="none">
           <path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6.5a2.5 2.5 0 0 1-2.5 2.5H10l-4 4v-4A2.5 2.5 0 0 1 5 13V6.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
         </svg>
@@ -920,7 +927,7 @@
     import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
     import {
       getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-      signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signInAnonymously,
+      signInWithPopup, getRedirectResult, GoogleAuthProvider, signInAnonymously,
       sendPasswordResetEmail, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
@@ -942,12 +949,11 @@
     isSupported().then((ok) => { if (ok) getAnalytics(app); }).catch(() => {});
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const isMobileAuth = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.matchMedia("(display-mode: standalone)").matches;
 
     getRedirectResult(auth).catch((e) => {
-  const el = document.getElementById("authStatus");
-  if (el) el.textContent = `redirect: ${e.code || "error"} - ${e.message || ""}`;
-});
+      const el = document.getElementById("authStatus");
+      if (el) el.textContent = `redirect: ${e.code || "error"} - ${e.message || ""}`;
+    });
 
     const escapeHtml = (s = "") => String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[m]));
 
@@ -1044,6 +1050,25 @@
         unsubMsgs = null;
       }
       lastOrderStatus.clear();
+    }
+
+    function playMessageSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.3);
+      } catch (_) {}
     }
 
     function showToast(msg) {
@@ -1200,15 +1225,15 @@
         await createUserWithEmailAndPassword(auth, emailInput.value.trim(), passwordInput.value);
       } catch (e) { authStatus.textContent = "تعذر إنشاء الحساب (كلمة السر 6 أحرف على الأقل)."; }
     };
-  document.getElementById("googleBtn").onclick = async () => {
-  authStatus.textContent = "";
-  const provider = new GoogleAuthProvider();
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (e) {
-    authStatus.textContent = `${e.code || "error"}: ${e.message || ""}`;
-  }
-};
+    document.getElementById("googleBtn").onclick = async () => {
+      authStatus.textContent = "";
+      const provider = new GoogleAuthProvider();
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        authStatus.textContent = `${e.code || "error"}: ${e.message || ""}`;
+      }
+    };
     document.getElementById("guestBtn").onclick = async () => {
       authStatus.textContent = "";
       try { await signInAnonymously(auth); }
@@ -1235,6 +1260,10 @@
         btn.classList.add("active");
         document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
         document.getElementById(`tab-${target}`).classList.add("active");
+        if (target === "chats") {
+          const chatsBadge = document.getElementById("chatsBadge");
+          if (chatsBadge) chatsBadge.style.display = "none";
+        }
       };
     });
 
@@ -1988,8 +2017,54 @@
           attachOrderListener(query(collection(db, "orders"), where("driverId", "==", null)));
         }
 
+        const lastChatUpdate = new Map();
+        let chatsInitialized = false;
+
         unsubListeners.push(onSnapshot(query(collection(db, "chats"), where("participants", "array-contains", user.uid)), (snap) => {
           directChats = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+          snap.docChanges().forEach(ch => {
+            const c = ch.data();
+            const updatedSec = c.updatedAt?.seconds || 0;
+            const prevSec = lastChatUpdate.get(ch.doc.id) || 0;
+            const isChatTabOpen = document.getElementById("tab-chats")?.classList.contains("active");
+            const isCurrentChatOpen = activeChat && activeChat.type === "direct" && activeChat.id === ch.doc.id;
+
+            if (chatsInitialized && ch.type === "modified" && updatedSec > prevSec && c.lastMessage) {
+              if (!isChatTabOpen || !isCurrentChatOpen) {
+                const senderTitle = c.merchantUid === user.uid ? (c.customerName || "عميل") : (c.storeName || "محل");
+                playMessageSound();
+                showToast(`رسالة جديدة من ${senderTitle}: ${c.lastMessage}`);
+              }
+            }
+            lastChatUpdate.set(ch.doc.id, updatedSec);
+          });
+
+          const isChatTabOpen = document.getElementById("tab-chats")?.classList.contains("active");
+          const unreadChats = directChats.filter(c => {
+            const isCurrentChatOpen = activeChat && activeChat.type === "direct" && activeChat.id === c.id;
+            return c.lastMessage && !isCurrentChatOpen && (c.updatedAt?.seconds || 0) > 0;
+          }).length;
+
+          const chatsTabBtn = document.getElementById("chatsTabBtn");
+          let chatsBadge = document.getElementById("chatsBadge");
+          if (!chatsBadge && chatsTabBtn) {
+            chatsBadge = document.createElement("span");
+            chatsBadge.id = "chatsBadge";
+            chatsBadge.className = "badge";
+            chatsTabBtn.appendChild(chatsBadge);
+          }
+          if (chatsBadge) {
+            if (!isChatTabOpen && unreadChats > 0) {
+              chatsBadge.textContent = unreadChats;
+              chatsBadge.style.display = "inline-block";
+            } else {
+              chatsBadge.style.display = "none";
+            }
+          }
+
+          chatsInitialized = true;
+
           const list = document.getElementById("chatsList");
           list.innerHTML = directChats.length ? directChats.map(c => {
             const title = c.merchantUid === user.uid ? `عميل: ${c.customerName}` : `محل: ${c.storeName}`;
