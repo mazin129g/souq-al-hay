@@ -1,4 +1,4 @@
-const CACHE_NAME = "souq-alhay-v2";
+const CACHE_NAME = "souq-alhay-v3";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
