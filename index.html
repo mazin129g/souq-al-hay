@@ -269,6 +269,24 @@
       gap: 6px;
     }
     .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-mic {
+      padding: 8px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: var(--text-dark);
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-mic.recording {
+      background: #fef2f2;
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
     .btn-danger-outline {
       padding: 8px 12px;
       border: 1px solid #fecaca;
@@ -364,6 +382,22 @@
       border: 1px solid var(--border);
       margin-bottom: 10px;
       display: none;
+    }
+    .audio-preview-box {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .audio-preview-box audio {
+      flex: 1;
+      min-width: 180px;
+      height: 36px;
     }
     .post-img {
       width: 100%;
@@ -615,6 +649,13 @@
       margin-top: 6px;
       border: 1px solid rgba(255,255,255,0.25);
     }
+    .msg audio {
+      display: block;
+      width: 220px;
+      max-width: 100%;
+      height: 36px;
+      margin-top: 6px;
+    }
     .chat-footer { padding: 10px; border-top: 1px solid var(--border); }
     .chat-media-bar {
       display: flex;
@@ -837,9 +878,16 @@
                 إرسال صورة / منيو
                 <input id="chatImageFile" name="chatImageFile" type="file" accept="image/*" style="display:none;" />
               </label>
+              <button id="micBtn" class="btn-mic" type="button">🎤 تسجيل (حد 30ث)</button>
+              <button id="cancelAudioBtn" class="btn-danger-outline" type="button" style="display:none;">إلغاء الصوت</button>
+              <span id="voiceStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>
               <span id="chatImageStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>
             </div>
             <img id="chatImagePreview" class="media-preview" alt="معاينة المنيو" />
+            <div id="audioPreviewBox" class="audio-preview-box">
+              <audio id="audioPreview" controls preload="metadata"></audio>
+              <span id="audioDurationLabel" style="font-size:0.78rem;font-weight:700;color:var(--primary);"></span>
+            </div>
             <form id="chatForm" style="display:flex;gap:8px;">
               <input id="chatInput" name="chatMessage" class="field" style="margin:0;flex:1;" placeholder="اكتب رسالتك..." />
               <button class="btn-primary" style="flex:0 0 auto;padding:0 16px;" type="submit">إرسال</button>
@@ -979,6 +1027,9 @@
       return canvas.toDataURL("image/jpeg", quality);
     }
 
+    const MAX_VOICE_SECONDS = 30;
+    const MAX_VOICE_DATA_URL_BYTES = 750 * 1024;
+
     let currentUser = null;
     let currentProfile = { name: "", phone: "", role: "customer", storeCat: "دكان", vehicle: "أمجاد", allowDm: true };
     let activeCat = "الكل";
@@ -989,6 +1040,13 @@
     let activeChat = null;
     let pendingPostImage = "";
     let pendingChatImage = "";
+    let pendingAudioDataUrl = "";
+    let pendingAudioDuration = 0;
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordTimer = null;
+    let recordSeconds = 0;
+    let discardRecording = false;
     let unsubMsgs = null;
     let unsubListeners = [];
     const commentUnsubs = new Map();
@@ -1000,6 +1058,125 @@
     const lastOrderStatus = new Map();
 
     const ROLE_LABELS = { customer: "عميل", merchant: "تاجر", driver: "مندوب" };
+
+    function pickAudioMimeType() {
+      if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) return "";
+      const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      return candidates.find(t => MediaRecorder.isTypeSupported(t)) || "";
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    const micBtn = document.getElementById("micBtn");
+    const cancelAudioBtn = document.getElementById("cancelAudioBtn");
+    const voiceStatus = document.getElementById("voiceStatus");
+    const audioPreviewBox = document.getElementById("audioPreviewBox");
+    const audioPreview = document.getElementById("audioPreview");
+    const audioDurationLabel = document.getElementById("audioDurationLabel");
+
+    function clearPendingAudio() {
+      pendingAudioDataUrl = "";
+      pendingAudioDuration = 0;
+      audioPreview.src = "";
+      audioPreviewBox.style.display = "none";
+      cancelAudioBtn.style.display = "none";
+      audioDurationLabel.textContent = "";
+      voiceStatus.textContent = "";
+    }
+
+    function stopRecording(discard = false) {
+      discardRecording = discard;
+      if (recordTimer) {
+        clearInterval(recordTimer);
+        recordTimer = null;
+      }
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      micBtn.classList.remove("recording");
+      micBtn.textContent = "🎤 تسجيل (حد 30ث)";
+    }
+
+    micBtn.onclick = async () => {
+      if (!activeChat) return showToast("افتح محادثة أولاً للتسجيل الصوتي.");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording(false);
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        return showToast("المتصفح لا يدعم التسجيل الصوتي.");
+      }
+      try {
+        clearPendingAudio();
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const mimeType = pickAudioMimeType();
+        mediaRecorder = mimeType
+          ? new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 20000 })
+          : new MediaRecorder(stream, { audioBitsPerSecond: 20000 });
+        audioChunks = [];
+        recordSeconds = 0;
+        discardRecording = false;
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+        };
+
+        mediaRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const duration = Math.max(1, recordSeconds);
+          if (discardRecording || !audioChunks.length) {
+            audioChunks = [];
+            voiceStatus.textContent = "";
+            return;
+          }
+          const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          audioChunks = [];
+          const dataUrl = await blobToDataUrl(blob);
+          if (dataUrl.length > MAX_VOICE_DATA_URL_BYTES) {
+            showToast("حجم التسجيل كبير، جرّب مقطعاً أقصر.");
+            voiceStatus.textContent = "";
+            return;
+          }
+          pendingAudioDataUrl = dataUrl;
+          pendingAudioDuration = duration;
+          audioPreview.src = dataUrl;
+          audioPreviewBox.style.display = "flex";
+          cancelAudioBtn.style.display = "inline-block";
+          audioDurationLabel.textContent = `${duration} ث`;
+          voiceStatus.textContent = "الصوت جاهز للإرسال";
+        };
+
+        mediaRecorder.start();
+        micBtn.classList.add("recording");
+        micBtn.textContent = "⏹ إيقاف";
+        cancelAudioBtn.style.display = "inline-block";
+        voiceStatus.textContent = `جاري التسجيل... 0 / ${MAX_VOICE_SECONDS}ث`;
+
+        recordTimer = setInterval(() => {
+          recordSeconds++;
+          voiceStatus.textContent = `جاري التسجيل... ${recordSeconds} / ${MAX_VOICE_SECONDS}ث`;
+          if (recordSeconds >= MAX_VOICE_SECONDS) {
+            stopRecording(false);
+          }
+        }, 1000);
+      } catch (err) {
+        showToast("تعذر الوصول إلى الميكروفون.");
+      }
+    };
+
+    cancelAudioBtn.onclick = () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording(true);
+      }
+      clearPendingAudio();
+    };
 
     function categoryIcon(cat) {
       if (cat === "مطعم") {
@@ -1542,8 +1719,12 @@
     }
 
     function openChatPanel(type, id, title, store = null) {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording(true);
+      }
       activeChat = { type, id, title, store };
       clearChatImage();
+      clearPendingAudio();
       document.getElementById("chatTitle").textContent = title;
       const showOrderBox = (type === "direct" && store && store.ownerUid !== currentUser.uid);
       document.getElementById("convertToOrderBtn").style.display = showOrderBox ? "block" : "none";
@@ -1560,51 +1741,67 @@
           const m = d.data();
           const mine = m.uid === currentUser.uid;
           const imgHtml = m.imageUrl ? `<img src="${escapeHtml(m.imageUrl)}" alt="منيو / صورة" />` : "";
+          const audioSrc = m.audioUrl || m.audioDataUrl || "";
+          const durText = m.audioDuration ? ` (${Number(m.audioDuration)}ث)` : "";
+          const audioHtml = audioSrc
+            ? `<audio controls preload="metadata" src="${escapeHtml(audioSrc)}"></audio><small>رسالة صوتية${durText}</small>`
+            : "";
           const textHtml = m.text ? `<div>${escapeHtml(m.text)}</div>` : "";
-          return `<div class="msg ${mine ? "mine" : ""}"><small>${escapeHtml(m.senderLabel || "")}</small>${textHtml}${imgHtml}</div>`;
+          return `<div class="msg ${mine ? "mine" : ""}"><small>${escapeHtml(m.senderLabel || "")}</small>${textHtml}${imgHtml}${audioHtml}</div>`;
         }).join("");
         list.scrollTop = list.scrollHeight;
       }, () => {});
     }
 
     document.getElementById("closeChatBtn").onclick = () => {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording(true);
+      }
       document.getElementById("chatBox").classList.remove("open");
       clearChatImage();
+      clearPendingAudio();
       if (unsubMsgs) unsubMsgs();
     };
 
     document.getElementById("chatForm").onsubmit = async (e) => {
       e.preventDefault();
       if (!activeChat || !currentUser) return;
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecording(false);
+        return showToast("أوقف التسجيل أولاً ثم أرسل.");
+      }
       const input = document.getElementById("chatInput");
       const text = input.value.trim();
-      if (!text && !pendingChatImage) return;
-      const senderLabel = currentProfile.name || ROLE_LABELS[currentProfile.role] || "عميل";
       const imageUrl = pendingChatImage || "";
+      const audioDataUrl = pendingAudioDataUrl || "";
+      const audioDuration = pendingAudioDuration || 0;
+      if (!text && !imageUrl && !audioDataUrl) return;
+      const senderLabel = currentProfile.name || ROLE_LABELS[currentProfile.role] || "عميل";
       try {
+        const payload = {
+          uid: currentUser.uid,
+          senderLabel,
+          text,
+          imageUrl,
+          audioUrl: audioDataUrl,
+          audioDuration,
+          createdAt: serverTimestamp()
+        };
         if (activeChat.type === "direct") {
-          await addDoc(collection(db, "chats", activeChat.id, "messages"), {
-            uid: currentUser.uid,
-            senderLabel,
-            text,
-            imageUrl,
-            createdAt: serverTimestamp()
-          });
+          await addDoc(collection(db, "chats", activeChat.id, "messages"), payload);
+          const summary = audioDataUrl
+            ? (text ? `🎤 ${text}` : `رسالة صوتية (${audioDuration}ث)`)
+            : (imageUrl ? (text ? `منيو: ${text}` : "أرسل صورة منيو") : text);
           await setDoc(doc(db, "chats", activeChat.id), {
-            lastMessage: imageUrl ? (text ? `منيو: ${text}` : "أرسل صورة منيو") : text,
+            lastMessage: summary,
             updatedAt: serverTimestamp()
           }, { merge: true });
         } else {
-          await addDoc(collection(db, "orders", activeChat.id, "messages"), {
-            uid: currentUser.uid,
-            senderLabel,
-            text,
-            imageUrl,
-            createdAt: serverTimestamp()
-          });
+          await addDoc(collection(db, "orders", activeChat.id, "messages"), payload);
         }
         input.value = "";
         clearChatImage();
+        clearPendingAudio();
       } catch (err) { showToast("تعذر إرسال الرسالة."); }
     };
 
